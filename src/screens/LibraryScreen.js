@@ -150,6 +150,8 @@ export default function LibraryScreen({ books, setBooks }) {
   const [editForm, setEditForm] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
 
+  if (!fontsLoaded) return null;
+
   const editingBook = books.find((book) => book.id === editingBookId);
 
   const filteredBooks = searchQuery.trim()

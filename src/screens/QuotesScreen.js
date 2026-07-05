@@ -12,6 +12,8 @@ import {
 
 import { colors } from "../constants/colors";
 import { fonts } from "../constants/fonts";
+import BookPickerModal from "../components/BookPickerModal";
+import AddQuoteModal from "../components/AddQuoteModal";
 
 
 function groupQuotesByBook(quotes) {
@@ -38,7 +40,6 @@ export default function QuotesScreen({ books, quotes, setQuotes }) {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [selectedBook, setSelectedBook] = useState(null);
   const [isQuoteInputOpen, setIsQuoteInputOpen] = useState(false);
-  const [quoteText, setQuoteText] = useState("");
   const [quoteToDelete, setQuoteToDelete] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -62,7 +63,7 @@ export default function QuotesScreen({ books, quotes, setQuotes }) {
         .filter(Boolean)
     : grouped;
 
- 
+
   function openPicker() {
     setSelectedBook(null);
     setIsPickerOpen(true);
@@ -71,25 +72,23 @@ export default function QuotesScreen({ books, quotes, setQuotes }) {
   function handleBookSelected(book) {
     setSelectedBook(book);
     setIsPickerOpen(false);
-    setQuoteText("");
     setIsQuoteInputOpen(true);
   }
 
-  function handleSaveQuote() {
-    if (!quoteText.trim() || !selectedBook) return;
+  function handleSaveQuote(text) {
+    if (!selectedBook) return;
 
     const newQuote = {
       id: Date.now().toString(),
       bookId: selectedBook.id,
       bookTitle: selectedBook.title,
       bookAuthor: selectedBook.author,
-      text: quoteText.trim(),
+      text: text.trim(),
     };
 
     setQuotes((current) => [...current, newQuote]);
     setIsQuoteInputOpen(false);
     setSelectedBook(null);
-    setQuoteText("");
   }
 
   function handleDeleteQuote(quote) {
@@ -109,7 +108,6 @@ export default function QuotesScreen({ books, quotes, setQuotes }) {
       title: group.bookTitle,
       author: group.bookAuthor,
     });
-    setQuoteText("");
     setIsQuoteInputOpen(true);
   }
 
@@ -205,96 +203,22 @@ export default function QuotesScreen({ books, quotes, setQuotes }) {
       </Pressable>
 
       
-      <Modal
-        transparent
+      <BookPickerModal
         visible={isPickerOpen}
-        animationType="fade"
-        onRequestClose={() => setIsPickerOpen(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.popup}>
-            <View style={styles.popupHeader}>
-              <Text style={styles.popupTitle}>Pick a Book</Text>
-              <Pressable
-                style={styles.closeButton}
-                onPress={() => setIsPickerOpen(false)}
-              >
-                <Text style={styles.closeButtonText}>x</Text>
-              </Pressable>
-            </View>
+        onClose={() => setIsPickerOpen(false)}
+        books={books}
+        onSelectBook={handleBookSelected}
+      />
 
-            {books.length === 0 ? (
-              <View style={styles.noBooks}>
-                <MaterialCommunityIcons
-                  name="bookshelf"
-                  size={40}
-                  color={colors.border}
-                />
-                <Text style={styles.noBooksText}>No books in your library.</Text>
-                <Text style={styles.noBooksSubtext}>
-                  Add a book in the Library tab first.
-                </Text>
-              </View>
-            ) : (
-              <ScrollView keyboardShouldPersistTaps="handled">
-                {books.map((book) => (
-                  <Pressable
-                    key={book.id}
-                    style={styles.bookOption}
-                    onPress={() => handleBookSelected(book)}
-                  >
-                    <Text style={styles.bookOptionTitle}>
-                      {book.title || "Untitled"}
-                    </Text>
-                    {book.author ? (
-                      <Text style={styles.bookOptionAuthor}>{book.author}</Text>
-                    ) : null}
-                  </Pressable>
-                ))}
-              </ScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
-
-      
-      <Modal
-        transparent
+      <AddQuoteModal
         visible={isQuoteInputOpen}
-        animationType="fade"
-        onRequestClose={() => setIsQuoteInputOpen(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.popup}>
-            <View style={styles.popupHeader}>
-              <Text style={styles.popupTitle} numberOfLines={1}>
-                {selectedBook?.title || "Add Quote"}
-              </Text>
-              <Pressable
-                style={styles.closeButton}
-                onPress={() => setIsQuoteInputOpen(false)}
-              >
-                <Text style={styles.closeButtonText}>x</Text>
-              </Pressable>
-            </View>
-
-            <Text style={styles.fieldLabel}>Quote</Text>
-            <TextInput
-              style={[styles.input, styles.multilineInput]}
-              multiline
-              placeholder="Type the quote here…"
-              placeholderTextColor={colors.mutedText}
-              value={quoteText}
-              onChangeText={setQuoteText}
-              autoFocus
-            />
-
-            <Pressable style={styles.saveButton} onPress={handleSaveQuote}>
-              <Text style={styles.saveButtonText}>Save Quote</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => {
+          setIsQuoteInputOpen(false);
+          setSelectedBook(null);
+        }}
+        selectedBook={selectedBook}
+        onSave={handleSaveQuote}
+      />
 
 
       <Modal
@@ -531,95 +455,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 42,
     textAlign: "center",
   },
-  closeButton: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 80 ,
-    backgroundColor: colors.primarySoft,
-  },
-  closeButtonText: {
-    color: colors.primary,
-    fontSize: 20,
-    fontWeight: "700",
-    lineHeight: 22,
-  },
 
-
-  bookOption: {
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    marginBottom: 10,
-    gap: 4,
-  },
-  bookOptionTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  bookOptionAuthor: {
-    color: colors.mutedText,
-    fontSize: 13,
-  },
-  noBooks: {
-    alignItems: "center",
-    paddingVertical: 24,
-    gap: 10,
-  },
-  noBooksText: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  noBooksSubtext: {
-    color: colors.mutedText,
-    fontSize: 14,
-    textAlign: "center",
-  },
-
-
-  fieldLabel: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    color: colors.text,
-    fontSize: 16,
-    marginBottom: 12,
-    backgroundColor: colors.background,
-  },
-  multilineInput: {
-    minHeight: 120,
-    paddingTop: 12,
-    textAlignVertical: "top",
-  },
-  saveButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-    marginTop: 4,
-  },
-  saveButtonText: {
-    color: colors.surface,
-    fontSize: 16,
-    fontWeight: "700",
-  },
 
 
   confirmIconWrap: {

@@ -3,18 +3,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 
 import { colors } from "../constants/colors";
 import { fonts } from "../constants/fonts";
 import { todayString } from "../utils/streak";
+import BookPickerModal from "../components/BookPickerModal";
+import AddQuoteModal from "../components/AddQuoteModal";
+import AddWordModal from "../components/AddWordModal";
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -28,13 +29,11 @@ function pickRandom(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-/** Small flame component — colored when streak >= 1, pulses when streak >= 7 */
 function FlameIcon({ colored, pulsing }) {
   const pulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (!pulsing) {
-      // Reset scale to 1 if pulsing was just turned off
       pulse.setValue(1);
       return;
     }
@@ -83,7 +82,6 @@ function DayPip({ label, filled }) {
   );
 }
 
-/** Streak banner displayed on the home screen */
 function StreakCard({ streak, markReadToday }) {
   const { count = 0, longestStreak = 0, lastReadDate = null } = streak || {};
   const readToday = lastReadDate === todayString();
@@ -143,7 +141,7 @@ function StreakCard({ streak, markReadToday }) {
         isActive && styles.streakCardActive,
       ]}
     >
-      {/* Header row */}
+  
       <View style={styles.streakHeader}>
         <View style={styles.streakLeft}>
           <FlameIcon colored={isColored} pulsing={isActive} />
@@ -161,7 +159,6 @@ function StreakCard({ streak, markReadToday }) {
           </View>
         </View>
 
-        {/* Read Today button */}
         <Animated.View style={{ transform: [{ scale: btnScale }] }}>
           <Pressable
             onPress={handlePress}
@@ -191,7 +188,6 @@ function StreakCard({ streak, markReadToday }) {
         ))}
       </View>
 
-      {/* Best streak stat */}
       <View style={styles.bestRow}>
         <MaterialCommunityIcons name="trophy-outline" size={14} color="#F97316" />
         <Text style={styles.bestLabel}>Best streak</Text>
@@ -215,18 +211,13 @@ export default function HomeScreen({
   const [isQuoteOpen, setIsQuoteOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedBook, setSelectedBook] = useState(null);
-  const [quoteText, setQuoteText] = useState("");
-
   const [isWordOpen, setIsWordOpen] = useState(false);
-  const [wordInput, setWordInput] = useState("");
-  const [meaningInput, setMeaningInput] = useState("");
 
   const randomQuote = useMemo(() => pickRandom(quotes), [quotes]);
   const randomWord = useMemo(() => pickRandom(words), [words]);
 
   function openQuoteFlow() {
     setSelectedBook(null);
-    setQuoteText("");
     setPickerOpen(true);
   }
 
@@ -236,8 +227,7 @@ export default function HomeScreen({
     setIsQuoteOpen(true);
   }
 
-  function handleSaveQuote() {
-    if (!quoteText.trim() || !selectedBook) return;
+  function handleSaveQuote(text) {
     setQuotes((c) => [
       ...c,
       {
@@ -245,28 +235,24 @@ export default function HomeScreen({
         bookId: selectedBook.id,
         bookTitle: selectedBook.title,
         bookAuthor: selectedBook.author,
-        text: quoteText.trim(),
+        text,
       },
     ]);
     setIsQuoteOpen(false);
     setSelectedBook(null);
-    setQuoteText("");
   }
 
   function openWordModal() {
-    setWordInput("");
-    setMeaningInput("");
     setIsWordOpen(true);
   }
 
-  function handleSaveWord() {
-    if (!wordInput.trim() || !meaningInput.trim()) return;
+  function handleSaveWord(word, meaning) {
     setWords((c) => [
       ...c,
       {
         id: Date.now().toString(),
-        word: wordInput.trim(),
-        meaning: meaningInput.trim(),
+        word,
+        meaning,
       },
     ]);
     setIsWordOpen(false);
@@ -325,95 +311,28 @@ export default function HomeScreen({
         </View>
       ) : null}
 
-      {/* Book picker modal */}
-      <Modal transparent visible={pickerOpen} animationType="fade" onRequestClose={() => setPickerOpen(false)}>
-        <View style={styles.overlay}>
-          <View style={styles.popup}>
-            <View style={styles.popupHeader}>
-              <Text style={styles.popupTitle}>Pick a Book</Text>
-              <Pressable style={styles.closeBtn} onPress={() => setPickerOpen(false)}>
-                <Text style={styles.closeBtnText}>x</Text>
-              </Pressable>
-            </View>
-            {books.length === 0 ? (
-              <View style={styles.emptyPicker}>
-                <MaterialCommunityIcons name="bookshelf" size={36} color={colors.border} />
-                <Text style={styles.emptyPickerText}>No books in your library yet.</Text>
-              </View>
-            ) : (
-              <ScrollView keyboardShouldPersistTaps="handled">
-                {books.map((book) => (
-                  <Pressable key={book.id} style={styles.bookOption} onPress={() => handleBookSelected(book)}>
-                    <Text style={styles.bookOptionTitle}>{book.title || "Untitled"}</Text>
-                    {book.author ? <Text style={styles.bookOptionAuthor}>{book.author}</Text> : null}
-                  </Pressable>
-                ))}
-              </ScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
+      <BookPickerModal
+        visible={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        books={books}
+        onSelectBook={handleBookSelected}
+      />
 
-      {/* Quote input modal */}
-      <Modal transparent visible={isQuoteOpen} animationType="fade" onRequestClose={() => setIsQuoteOpen(false)}>
-        <View style={styles.overlay}>
-          <View style={styles.popup}>
-            <View style={styles.popupHeader}>
-              <Text style={styles.popupTitle} numberOfLines={1}>{selectedBook?.title || "Add Quote"}</Text>
-              <Pressable style={styles.closeBtn} onPress={() => setIsQuoteOpen(false)}>
-                <Text style={styles.closeBtnText}>x</Text>
-              </Pressable>
-            </View>
-            <Text style={styles.fieldLabel}>Quote</Text>
-            <TextInput
-              style={[styles.input, styles.multilineInput]}
-              multiline
-              placeholder="Type the quote here..."
-              placeholderTextColor={colors.mutedText}
-              value={quoteText}
-              onChangeText={setQuoteText}
-              autoFocus
-            />
-            <Pressable style={styles.saveButton} onPress={handleSaveQuote}>
-              <Text style={styles.saveButtonText}>Save Quote</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      <AddQuoteModal
+        visible={isQuoteOpen}
+        onClose={() => {
+          setIsQuoteOpen(false);
+          setSelectedBook(null);
+        }}
+        selectedBook={selectedBook}
+        onSave={handleSaveQuote}
+      />
 
-      {/* Word input modal */}
-      <Modal transparent visible={isWordOpen} animationType="fade" onRequestClose={() => setIsWordOpen(false)}>
-        <View style={styles.overlay}>
-          <View style={styles.popup}>
-            <View style={styles.popupHeader}>
-              <Text style={styles.popupTitle}>New Word</Text>
-              <Pressable style={styles.closeBtn} onPress={() => setIsWordOpen(false)}>
-                <Text style={styles.closeBtnText}>x</Text>
-              </Pressable>
-            </View>
-            <TextInput
-              style={styles.input}
-              placeholder="Word"
-              placeholderTextColor={colors.mutedText}
-              value={wordInput}
-              onChangeText={setWordInput}
-              autoFocus
-              autoCapitalize="words"
-            />
-            <TextInput
-              style={[styles.input, styles.multilineInput]}
-              placeholder="Meaning / Definition"
-              placeholderTextColor={colors.mutedText}
-              value={meaningInput}
-              onChangeText={setMeaningInput}
-              multiline
-            />
-            <Pressable style={styles.saveButton} onPress={handleSaveWord}>
-              <Text style={styles.saveButtonText}>Save Word</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      <AddWordModal
+        visible={isWordOpen}
+        onClose={() => setIsWordOpen(false)}
+        onSave={handleSaveWord}
+      />
     </ScrollView>
   );
 }
@@ -662,116 +581,5 @@ const styles = StyleSheet.create({
     color: colors.mutedText,
     fontSize: 14,
     lineHeight: 20,
-  },
-
-  // Modals
-  overlay: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
-    backgroundColor: "rgba(32, 33, 36, 0.35)",
-  },
-  popup: {
-    width: "100%",
-    maxWidth: 360,
-    maxHeight: "80%",
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-    padding: 18,
-  },
-  popupHeader: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 36,
-    marginBottom: 16,
-  },
-  popupTitle: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: "700",
-    paddingHorizontal: 42,
-    textAlign: "center",
-  },
-  closeBtn: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 80,
-    backgroundColor: colors.primarySoft,
-  },
-  closeBtnText: {
-    color: colors.primary,
-    fontSize: 20,
-    fontWeight: "700",
-    lineHeight: 22,
-  },
-  fieldLabel: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    color: colors.text,
-    fontSize: 16,
-    marginBottom: 12,
-    backgroundColor: colors.background,
-  },
-  multilineInput: {
-    minHeight: 100,
-    paddingTop: 11,
-    textAlignVertical: "top",
-  },
-  saveButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-    marginTop: 4,
-  },
-  saveButtonText: {
-    color: colors.surface,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  emptyPicker: {
-    alignItems: "center",
-    paddingVertical: 24,
-    gap: 10,
-  },
-  emptyPickerText: {
-    color: colors.mutedText,
-    fontSize: 14,
-    textAlign: "center",
-  },
-  bookOption: {
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    marginBottom: 10,
-    gap: 4,
-  },
-  bookOptionTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  bookOptionAuthor: {
-    color: colors.mutedText,
-    fontSize: 13,
   },
 });

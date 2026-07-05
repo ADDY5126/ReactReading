@@ -12,13 +12,12 @@ import {
 
 import { colors } from "../constants/colors";
 import { fonts } from "../constants/fonts";
+import AddWordModal from "../components/AddWordModal";
 
 
 export default function DictionaryScreen({ words, setWords }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [wordInput, setWordInput] = useState("");
-  const [meaningInput, setMeaningInput] = useState("");
   const [wordToDelete, setWordToDelete] = useState(null);
 
   const filteredWords = searchQuery.trim()
@@ -37,19 +36,14 @@ export default function DictionaryScreen({ words, setWords }) {
     : [...words].sort((a, b) => a.word.localeCompare(b.word));
 
   function openAddModal() {
-    setWordInput("");
-    setMeaningInput("");
     setIsAddOpen(true);
   }
 
-  function handleSave() {
-    const trimmedWord = wordInput.trim();
-    const trimmedMeaning = meaningInput.trim();
-    if (!trimmedWord || !trimmedMeaning) return;
+  function handleSave(word, meaning) {
     const newEntry = {
       id: Date.now().toString(),
-      word: trimmedWord,
-      meaning: trimmedMeaning,
+      word,
+      meaning,
     };
     setWords((current) => [...current, newEntry]);
     setIsAddOpen(false);
@@ -125,47 +119,11 @@ export default function DictionaryScreen({ words, setWords }) {
         <Text style={styles.addButtonText}>+</Text>
       </Pressable>
 
-      {/* Add Word Modal */}
-      <Modal
-        transparent
+      <AddWordModal
         visible={isAddOpen}
-        animationType="fade"
-        onRequestClose={() => setIsAddOpen(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.popup}>
-            <View style={styles.popupHeader}>
-              <Text style={styles.popupTitle}>New Word</Text>
-              <Pressable style={styles.closeButton} onPress={() => setIsAddOpen(false)}>
-                <Text style={styles.closeButtonText}>x</Text>
-              </Pressable>
-            </View>
-
-            <TextInput
-              style={styles.input}
-              placeholder="Word"
-              placeholderTextColor={colors.mutedText}
-              value={wordInput}
-              onChangeText={setWordInput}
-              autoFocus
-              autoCapitalize="words"
-            />
-            <TextInput
-              style={[styles.input, styles.multilineInput]}
-              placeholder="Meaning / Definition"
-              placeholderTextColor={colors.mutedText}
-              value={meaningInput}
-              onChangeText={setMeaningInput}
-              multiline
-              returnKeyType="done"
-            />
-
-            <Pressable style={styles.saveButton} onPress={handleSave}>
-              <Text style={styles.saveButtonText}>Save Word</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setIsAddOpen(false)}
+        onSave={handleSave}
+      />
 
       {/* Delete Confirm Modal */}
       <Modal
@@ -350,53 +308,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "center",
   },
-  closeButton: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 80,
-    backgroundColor: colors.primarySoft,
-  },
-  closeButtonText: {
-    color: colors.primary,
-    fontSize: 20,
-    fontWeight: "700",
-    lineHeight: 22,
-  },
 
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    color: colors.text,
-    fontSize: 16,
-    marginBottom: 12,
-    backgroundColor: colors.background,
-  },
-  multilineInput: {
-    minHeight: 100,
-    paddingTop: 11,
-    textAlignVertical: "top",
-  },
-  saveButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-    marginTop: 4,
-  },
-  saveButtonText: {
-    color: colors.surface,
-    fontSize: 16,
-    fontWeight: "700",
-  },
 
   confirmIconWrap: {
     alignItems: "center",
